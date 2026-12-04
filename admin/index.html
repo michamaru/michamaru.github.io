@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="meta-build" content="20261204171500">
+<meta name="meta-build" content="20261204173000">
 <meta name="theme-color" content="#3d6fb8">
 <meta name="robots" content="noindex">
 <title>みちゃﾏﾙ管理</title>
@@ -277,6 +277,12 @@ footer .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-
 .itabs button i{font-style:normal;font-size:11px;background:#ef5b7b;color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px}
 .itabs button.on i{background:#fff;color:#ef5b7b}
 .newtag{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:#ef5b7b;border-radius:999px;padding:0 6px;margin-bottom:2px}
+.irow{padding:12px 0;border-bottom:2px dotted #d9ecf8}
+.irow:last-child{border-bottom:0}
+.irow .ih{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.irow .ih b{font-size:12px;color:var(--blue);flex:1;min-width:0}
+.irow .ib{line-height:1.65;overflow-wrap:anywhere}
+.irow .ih .btn.small{padding:6px 14px;font-size:13px}
 .itabs{display:flex;gap:8px;flex-wrap:wrap}
 .itabs button{font:inherit;font-size:14px;font-weight:700;border:2px solid #cfe7f6;background:#fff;color:var(--blue);border-radius:999px;padding:8px 14px;cursor:pointer}
 .itabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -734,7 +740,7 @@ details p+.ban{margin-top:-4px}
     rpc('michamaru_ema_list',{p_pass:getPass()}).then(function(l){
       l=l||[];
       var h='<div class="card"><p class="note" style="margin-top:0">届いた願い事です。「公開」にしたものだけ、HPの絵馬掛けに並びます(最新の60件まで)。</p></div><div class="card" style="margin-top:12px">';
-      h+= l.length? l.map(function(x){ return '<div class="arow"><b style="font-size:12px">'+nw+(x.k==='together'?'一緒に':'自分')+'</b><div class="grow">'+esc(x.b)+'</div><button class="btn small '+(x.a?'':'ghost')+'" data-set="'+x.id+'" data-a="'+(x.a?0:1)+'" type="button">'+(x.a?'公開中':'公開する')+'</button><button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div>'; }).join('') : '<p class="note" style="margin:0">まだ届いていません。</p>';
+      h+= l.length? l.map(function(x){ return '<div class="arow"><b style="font-size:12px">'+(x.k==='together'?'一緒に':'自分')+'</b><div class="grow">'+esc(x.b)+'</div><button class="btn small '+(x.a?'':'ghost')+'" data-set="'+x.id+'" data-a="'+(x.a?0:1)+'" type="button">'+(x.a?'公開中':'公開する')+'</button><button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div>'; }).join('') : '<p class="note" style="margin:0">まだ届いていません。</p>';
       body.innerHTML=h+'</div><div class="toast" id="eToast" role="status"></div>';
       body.querySelectorAll('[data-set]').forEach(function(b){ b.addEventListener('click',function(){ rpc('michamaru_ema_set',{p_pass:getPass(),p_id:+b.dataset.set,p_approved:b.dataset.a==='1'}).then(vEma).catch(function(){ show($('#eToast'),'更新できませんでした'); }); }); });
       body.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click',function(){ rpc('michamaru_ema_del',{p_pass:getPass(),p_id:+b.dataset.rm}).then(vEma).catch(function(){ show($('#eToast'),'削除できませんでした'); }); }); });
@@ -757,10 +763,10 @@ details p+.ban{margin-top:-4px}
       var empty= inboxTab==='request' ? 'リクエストはまだ届いていません。' : inboxTab==='message' ? 'メッセージはまだ届いていません。' : 'まだ届いていません。';
       var h='<div class="card"><div class="itabs" role="tablist">'+tabs.map(function(t){ return '<button type="button" role="tab" data-tab="'+t[0]+'" aria-selected="'+(inboxTab===t[0])+'" class="'+(inboxTab===t[0]?'on':'')+'">'+t[1]+'（'+t[2]+'）'+(t[3]?'<i>新着'+t[3]+'</i>':'')+'</button>'; }).join('')+'</div><p class="note" style="margin:10px 0 0">新しい順に並びます。</p></div><div class="card" style="margin-top:12px">';
       h+= list.length? list.map(function(x){
-        var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate(), nw=inIsNew(x)?'<span class="newtag">新着</span><br>':'';
+        var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate(), nw=inIsNew(x);
         var main= x.k==='request' ? '<b>'+esc(x.t||'')+'</b>'+(x.a?' / '+esc(x.a):'')+(x.b?'<br><small>'+esc(x.b)+'</small>':'') : esc(x.b||'');
         var sh= x.k==='request' ? '' : '<button class="btn small pink" data-sh="'+x.id+'" type="button">Xで共有</button>';
-        return '<div class="arow"><b style="font-size:12px">'+(x.k==='request'?'リクエスト':'メッセージ')+'<br>'+dt+'</b><div class="grow">'+main+'</div><div style="display:flex;flex-direction:column;gap:6px">'+sh+'<button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div></div>';
+        return '<div class="irow"><div class="ih"><b>'+(nw?'<span class="newtag">新着</span> ':'')+(x.k==='request'?'リクエスト':'メッセージ')+'　'+dt+'</b>'+sh+'<button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div><div class="ib">'+main+'</div></div>';
       }).join('') : '<p class="note" style="margin:0">'+empty+'</p>';
       body.innerHTML=h+'</div><div class="toast" id="iToast" role="status"></div>';
       inMark(list);
