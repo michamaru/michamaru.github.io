@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="meta-build" content="20261204155000">
+<meta name="meta-build" content="20261204171500">
 <meta name="theme-color" content="#3d6fb8">
 <meta name="robots" content="noindex">
 <title>みちゃﾏﾙ管理</title>
@@ -273,6 +273,13 @@ footer .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-
 .tile em{position:absolute;right:12px;top:12px;font-style:normal;font-size:12px;font-weight:700;background:var(--pink);color:#fff;border-radius:999px;padding:0 8px}
 .arow{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:2px dotted #d9ecf8}
 .arow .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.tile em.red{background:#ef5b7b;min-width:22px;text-align:center;padding:1px 8px;font-size:13px}
+.itabs button i{font-style:normal;font-size:11px;background:#ef5b7b;color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px}
+.itabs button.on i{background:#fff;color:#ef5b7b}
+.newtag{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:#ef5b7b;border-radius:999px;padding:0 6px;margin-bottom:2px}
+.itabs{display:flex;gap:8px;flex-wrap:wrap}
+.itabs button{font:inherit;font-size:14px;font-weight:700;border:2px solid #cfe7f6;background:#fff;color:var(--blue);border-radius:999px;padding:8px 14px;cursor:pointer}
+.itabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .arow input[type=text]{padding:8px 12px}
 .demo{margin:14px 0 0;font-size:12px;background:#fff7e8;border:1.5px solid #ffe2a8;border-radius:12px;padding:8px 12px}
 
@@ -558,6 +565,10 @@ details p+.ban{margin-top:-4px}
   }
   function demoNote(){ return mode==='demo'?'<p class="demo">保存先をじゅんび中のため、いまは試用です。入力した内容は、このページを閉じると消えます。</p>':''; }
 
+  function inKind(x){ return x.k==='request'?'req':'msg'; }
+  function inSeen(k){ return +(store('mcm_inbox_seen_'+k)||0); }
+  function inIsNew(x){ return new Date(x.at).getTime()>inSeen(inKind(x)); }
+  function inMark(items){ var mx={msg:inSeen('msg'),req:inSeen('req')}; items.forEach(function(x){ var t=new Date(x.at).getTime(), k=inKind(x); if(t>mx[k]) mx[k]=t; }); store('mcm_inbox_seen_msg',String(mx.msg)); store('mcm_inbox_seen_req',String(mx.req)); }
   function vMenu(){
     body.innerHTML='<div class="tiles">'
       +'<button class="tile" data-go="news"><b>お知らせ</b><span>追加・削除</span></button>'
@@ -573,6 +584,10 @@ details p+.ban{margin-top:-4px}
       +'<button class="tile" data-href="../#secret"><b>ひみつの部屋の確認</b><span>HPで見え方を試せます</span></button>'
       +'</div>'+demoNote();
     body.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ go(b.dataset.go); }); });
+    if(mode==='server'){ rpc('michamaru_inbox_list',{p_pass:getPass()}).then(function(l){
+      var n=(l||[]).filter(inIsNew).length, t=body.querySelector('[data-go="inbox"]'); if(!n||!t||view!=='menu') return;
+      var em=document.createElement('em'); em.className='red'; em.setAttribute('aria-label','新着'+n+'件'); em.textContent=n>99?'99+':String(n); t.appendChild(em);
+    }).catch(function(){}); }
     body.querySelectorAll('[data-href]').forEach(function(b){ b.addEventListener('click',function(){ window.open(b.dataset.href,'_blank'); }); });
   }
   function vRing(){
@@ -719,7 +734,7 @@ details p+.ban{margin-top:-4px}
     rpc('michamaru_ema_list',{p_pass:getPass()}).then(function(l){
       l=l||[];
       var h='<div class="card"><p class="note" style="margin-top:0">届いた願い事です。「公開」にしたものだけ、HPの絵馬掛けに並びます(最新の60件まで)。</p></div><div class="card" style="margin-top:12px">';
-      h+= l.length? l.map(function(x){ return '<div class="arow"><b style="font-size:12px">'+(x.k==='together'?'一緒に':'自分')+'</b><div class="grow">'+esc(x.b)+'</div><button class="btn small '+(x.a?'':'ghost')+'" data-set="'+x.id+'" data-a="'+(x.a?0:1)+'" type="button">'+(x.a?'公開中':'公開する')+'</button><button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div>'; }).join('') : '<p class="note" style="margin:0">まだ届いていません。</p>';
+      h+= l.length? l.map(function(x){ return '<div class="arow"><b style="font-size:12px">'+nw+(x.k==='together'?'一緒に':'自分')+'</b><div class="grow">'+esc(x.b)+'</div><button class="btn small '+(x.a?'':'ghost')+'" data-set="'+x.id+'" data-a="'+(x.a?0:1)+'" type="button">'+(x.a?'公開中':'公開する')+'</button><button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div>'; }).join('') : '<p class="note" style="margin:0">まだ届いていません。</p>';
       body.innerHTML=h+'</div><div class="toast" id="eToast" role="status"></div>';
       body.querySelectorAll('[data-set]').forEach(function(b){ b.addEventListener('click',function(){ rpc('michamaru_ema_set',{p_pass:getPass(),p_id:+b.dataset.set,p_approved:b.dataset.a==='1'}).then(vEma).catch(function(){ show($('#eToast'),'更新できませんでした'); }); }); });
       body.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click',function(){ rpc('michamaru_ema_del',{p_pass:getPass(),p_id:+b.dataset.rm}).then(vEma).catch(function(){ show($('#eToast'),'削除できませんでした'); }); }); });
@@ -729,19 +744,27 @@ details p+.ban{margin-top:-4px}
     body.innerHTML='<div class="card"><p class="note" style="margin-top:0">2026年11/23 0時から、端末ごとに1人として数えています。更新ページを使っている端末は、数えません。</p><p id="vN" style="font-size:28px;font-weight:700;color:var(--blue);text-align:center;margin:12px 0">…</p></div>';
     rpc('michamaru_visit',{p_new:false}).then(function(d){ $('#vN').textContent= d&&d.started ? Number(d.n).toLocaleString('ja-JP')+'人' : '11/23から数え始めます'; }).catch(function(){ $('#vN').textContent='読み込めませんでした'; });
   }
+  var inboxTab='message';
   function vInbox(){
     body.innerHTML='<div class="card"><p class="note" style="margin:0">読み込んでいます…</p></div>';
     if(mode!=='server'){ body.innerHTML='<div class="card"><p class="note" style="margin:0">合言葉でログインした状態でご利用いただけます。</p></div>'; return; }
     rpc('michamaru_inbox_list',{p_pass:getPass()}).then(function(l){
       l=l||[];
-      var h='<div class="card"><p class="note" style="margin-top:0">届いた匿名メッセージと、歌ってほしい曲のリクエストです。新しい順に並びます。</p></div><div class="card" style="margin-top:12px">';
-      h+= l.length? l.map(function(x){
-        var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate();
+      var nMsg=l.filter(function(x){ return x.k!=='request'; }).length, nReq=l.length-nMsg;
+      var newMsg=l.filter(function(x){ return x.k!=='request' && inIsNew(x); }).length, newReq=l.filter(function(x){ return x.k==='request' && inIsNew(x); }).length;
+      var tabs=[['message','メッセージ',nMsg,newMsg],['request','リクエスト',nReq,newReq],['all','すべて',l.length,newMsg+newReq]];
+      var list=l.filter(function(x){ return inboxTab==='all' || (inboxTab==='request') === (x.k==='request'); });
+      var empty= inboxTab==='request' ? 'リクエストはまだ届いていません。' : inboxTab==='message' ? 'メッセージはまだ届いていません。' : 'まだ届いていません。';
+      var h='<div class="card"><div class="itabs" role="tablist">'+tabs.map(function(t){ return '<button type="button" role="tab" data-tab="'+t[0]+'" aria-selected="'+(inboxTab===t[0])+'" class="'+(inboxTab===t[0]?'on':'')+'">'+t[1]+'（'+t[2]+'）'+(t[3]?'<i>新着'+t[3]+'</i>':'')+'</button>'; }).join('')+'</div><p class="note" style="margin:10px 0 0">新しい順に並びます。</p></div><div class="card" style="margin-top:12px">';
+      h+= list.length? list.map(function(x){
+        var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate(), nw=inIsNew(x)?'<span class="newtag">新着</span><br>':'';
         var main= x.k==='request' ? '<b>'+esc(x.t||'')+'</b>'+(x.a?' / '+esc(x.a):'')+(x.b?'<br><small>'+esc(x.b)+'</small>':'') : esc(x.b||'');
         var sh= x.k==='request' ? '' : '<button class="btn small pink" data-sh="'+x.id+'" type="button">Xで共有</button>';
         return '<div class="arow"><b style="font-size:12px">'+(x.k==='request'?'リクエスト':'メッセージ')+'<br>'+dt+'</b><div class="grow">'+main+'</div><div style="display:flex;flex-direction:column;gap:6px">'+sh+'<button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div></div>';
-      }).join('') : '<p class="note" style="margin:0">まだ届いていません。</p>';
+      }).join('') : '<p class="note" style="margin:0">'+empty+'</p>';
       body.innerHTML=h+'</div><div class="toast" id="iToast" role="status"></div>';
+      inMark(list);
+      body.querySelectorAll('[data-tab]').forEach(function(b){ b.addEventListener('click',function(){ inboxTab=b.dataset.tab; vInbox(); }); });
       body.querySelectorAll('[data-sh]').forEach(function(b){ b.addEventListener('click',function(){
         var it=l.filter(function(y){ return String(y.id)===b.dataset.sh; })[0]; if(!it||!window.mcmShare) return;
         view='share'; ad.scrollTop=0; $('#adTitle').innerHTML='Xで共有'; $('#adBack').style.display='';
