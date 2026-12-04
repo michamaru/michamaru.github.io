@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="meta-build" content="20261204175500">
+<meta name="meta-build" content="20261204183000">
 <meta name="theme-color" content="#3d6fb8">
 <meta name="robots" content="noindex">
 <title>みちゃﾏﾙ管理</title>
@@ -274,6 +274,10 @@ footer .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-
 .arow{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:2px dotted #d9ecf8}
 .arow .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .tile em.red{background:#ef5b7b;min-width:22px;text-align:center;padding:1px 8px;font-size:13px}
+.donetag{display:inline-block;font-size:10px;font-weight:700;color:#6f8db8;background:#e6f1fa;border-radius:999px;padding:1px 7px;margin-right:4px;vertical-align:1px}
+.irow.done .ib{opacity:.55}
+.irow .ia{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.irow .ia .btn.small{padding:7px 14px;font-size:13px}
 .newtag{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:#ef5b7b;border-radius:999px;padding:1px 7px;margin-right:4px;vertical-align:1px}
 .irow{padding:18px 0 20px;border-bottom:2px dotted #d9ecf8}
 .irow:first-child{padding-top:6px}
@@ -573,10 +577,7 @@ details p+.ban{margin-top:-4px}
   }
   function demoNote(){ return mode==='demo'?'<p class="demo">保存先をじゅんび中のため、いまは試用です。入力した内容は、このページを閉じると消えます。</p>':''; }
 
-  function inKind(x){ return x.k==='request'?'req':'msg'; }
-  function inSeen(k){ return +(store('mcm_inbox_seen_'+k)||0); }
-  function inIsNew(x){ return new Date(x.at).getTime()>inSeen(inKind(x)); }
-  function inMark(items){ var mx={msg:inSeen('msg'),req:inSeen('req')}; items.forEach(function(x){ var t=new Date(x.at).getTime(), k=inKind(x); if(t>mx[k]) mx[k]=t; }); store('mcm_inbox_seen_msg',String(mx.msg)); store('mcm_inbox_seen_req',String(mx.req)); }
+  function inIsNew(x){ return !x.d; }
   function vMenu(){
     body.innerHTML='<div class="tiles">'
       +'<button class="tile" data-go="news"><b>お知らせ</b><span>追加・削除</span></button>'
@@ -594,7 +595,7 @@ details p+.ban{margin-top:-4px}
     body.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click',function(){ go(b.dataset.go); }); });
     if(mode==='server'){ rpc('michamaru_inbox_list',{p_pass:getPass()}).then(function(l){
       var n=(l||[]).filter(inIsNew).length, t=body.querySelector('[data-go="inbox"]'); if(!n||!t||view!=='menu') return;
-      var em=document.createElement('em'); em.className='red'; em.setAttribute('aria-label','新着'+n+'件'); em.textContent=n>99?'99+':String(n); t.appendChild(em);
+      var em=document.createElement('em'); em.className='red'; em.setAttribute('aria-label','未対応'+n+'件'); em.textContent=n>99?'99+':String(n); t.appendChild(em);
     }).catch(function(){}); }
     body.querySelectorAll('[data-href]').forEach(function(b){ b.addEventListener('click',function(){ window.open(b.dataset.href,'_blank'); }); });
   }
@@ -763,21 +764,22 @@ details p+.ban{margin-top:-4px}
       var tabs=[['message','メッセージ',nMsg,newMsg],['request','リクエスト',nReq,newReq],['all','すべて',l.length,newMsg+newReq]];
       var list=l.filter(function(x){ return inboxTab==='all' || (inboxTab==='request') === (x.k==='request'); });
       var empty= inboxTab==='request' ? 'リクエストはまだ届いていません。' : inboxTab==='message' ? 'メッセージはまだ届いていません。' : 'まだ届いていません。';
-      var h='<div class="card"><div class="itabs" role="tablist">'+tabs.map(function(t){ return '<button type="button" role="tab" data-tab="'+t[0]+'" aria-selected="'+(inboxTab===t[0])+'" class="'+(inboxTab===t[0]?'on':'')+'">'+'<span>'+t[1]+'</span><small>'+t[2]+'件</small>'+(t[3]?'<i aria-label="新着'+t[3]+'件">'+t[3]+'</i>':'')+'</button>'; }).join('')+'</div><p class="note" style="margin:10px 0 0">新しい順に並びます。</p></div><div class="card" style="margin-top:12px">';
+      var h='<div class="card"><div class="itabs" role="tablist">'+tabs.map(function(t){ return '<button type="button" role="tab" data-tab="'+t[0]+'" aria-selected="'+(inboxTab===t[0])+'" class="'+(inboxTab===t[0]?'on':'')+'">'+'<span>'+t[1]+'</span><small>'+t[2]+'件</small>'+(t[3]?'<i aria-label="未対応'+t[3]+'件">'+t[3]+'</i>':'')+'</button>'; }).join('')+'</div><p class="note" style="margin:10px 0 0">新しい順に並びます。</p></div><div class="card" style="margin-top:12px">';
       h+= list.length? list.map(function(x){
-        var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate(), nw=inIsNew(x);
+        var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate(), todo=inIsNew(x);
         var main= x.k==='request' ? '<b>'+esc(x.t||'')+'</b>'+(x.a?' / '+esc(x.a):'')+(x.b?'<br><small>'+esc(x.b)+'</small>':'') : esc(x.b||'');
         var sh= x.k==='request' ? '' : '<button class="btn small pink" data-sh="'+x.id+'" type="button">Xで共有</button>';
-        return '<div class="irow"><div class="ih"><b>'+(nw?'<span class="newtag">新着</span> ':'')+(x.k==='request'?'リクエスト':'メッセージ')+'　'+dt+'</b>'+sh+'<button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div><div class="ib">'+main+'</div></div>';
+        var dn='<button class="btn small '+(todo?'':'ghost')+'" data-dn="'+x.id+'" data-v="'+(todo?1:0)+'" type="button">'+(todo?'対応済みにする':'未対応にもどす')+'</button>';
+        return '<div class="irow'+(todo?'':' done')+'"><div class="ih"><b>'+(todo?'<span class="newtag">未対応</span> ':'<span class="donetag">対応済み</span> ')+(x.k==='request'?'リクエスト':'メッセージ')+'　'+dt+'</b></div><div class="ib">'+main+'</div><div class="ia">'+dn+sh+'<button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div></div>';
       }).join('') : '<p class="note" style="margin:0">'+empty+'</p>';
       body.innerHTML=h+'</div><div class="toast" id="iToast" role="status"></div>';
-      inMark(list);
       body.querySelectorAll('[data-tab]').forEach(function(b){ b.addEventListener('click',function(){ inboxTab=b.dataset.tab; vInbox(); }); });
       body.querySelectorAll('[data-sh]').forEach(function(b){ b.addEventListener('click',function(){
         var it=l.filter(function(y){ return String(y.id)===b.dataset.sh; })[0]; if(!it||!window.mcmShare) return;
         view='share'; ad.scrollTop=0; $('#adTitle').innerHTML='Xで共有'; $('#adBack').style.display='';
         window.mcmShare(body,it,function(){ go('inbox'); });
       }); });
+      body.querySelectorAll('[data-dn]').forEach(function(b){ b.addEventListener('click',function(){ b.disabled=true; rpc('michamaru_inbox_done',{p_pass:getPass(),p_id:+b.dataset.dn,p_done:b.dataset.v==='1'}).then(vInbox).catch(function(){ b.disabled=false; show($('#iToast'),'更新できませんでした'); }); }); });
       body.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click',function(){ rpc('michamaru_inbox_del',{p_pass:getPass(),p_id:+b.dataset.rm}).then(vInbox).catch(function(){ show($('#iToast'),'削除できませんでした'); }); }); });
     }).catch(function(){ body.innerHTML='<div class="card"><p class="note" style="margin:0">読み込めませんでした。時間をおいて、もう一度お試しください。</p></div>'; });
   }
