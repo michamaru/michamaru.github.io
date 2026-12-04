@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="meta-build" content="20261123010020">
+<meta name="meta-build" content="20261204155000">
 <meta name="theme-color" content="#3d6fb8">
 <meta name="robots" content="noindex">
 <title>みちゃﾏﾙ管理</title>
@@ -547,7 +547,7 @@ details p+.ban{margin-top:-4px}
     var go2=function(){ var v=$('#gp').value; if(!v) return; verify(v,false,$('#gToast')); };
     $('#gGo').addEventListener('click',go2); $('#gp').addEventListener('keydown',function(e){ if(e.key==='Enter') go2(); });
   }
-  $('#adBack').addEventListener('click',function(){ if(view!=='menu') go('menu'); });
+  $('#adBack').addEventListener('click',function(){ if(view==='share') go('inbox'); else if(view!=='menu') go('menu'); });
 
   function go(v){
     view=v; ad.scrollTop=0;
@@ -738,15 +738,22 @@ details p+.ban{margin-top:-4px}
       h+= l.length? l.map(function(x){
         var d=new Date(x.at), dt=(d.getMonth()+1)+'/'+d.getDate();
         var main= x.k==='request' ? '<b>'+esc(x.t||'')+'</b>'+(x.a?' / '+esc(x.a):'')+(x.b?'<br><small>'+esc(x.b)+'</small>':'') : esc(x.b||'');
-        return '<div class="arow"><b style="font-size:12px">'+(x.k==='request'?'リクエスト':'メッセージ')+'<br>'+dt+'</b><div class="grow">'+main+'</div><button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div>';
+        var sh= x.k==='request' ? '' : '<button class="btn small pink" data-sh="'+x.id+'" type="button">Xで共有</button>';
+        return '<div class="arow"><b style="font-size:12px">'+(x.k==='request'?'リクエスト':'メッセージ')+'<br>'+dt+'</b><div class="grow">'+main+'</div><div style="display:flex;flex-direction:column;gap:6px">'+sh+'<button class="btn small ghost" data-rm="'+x.id+'" type="button">削除</button></div></div>';
       }).join('') : '<p class="note" style="margin:0">まだ届いていません。</p>';
       body.innerHTML=h+'</div><div class="toast" id="iToast" role="status"></div>';
+      body.querySelectorAll('[data-sh]').forEach(function(b){ b.addEventListener('click',function(){
+        var it=l.filter(function(y){ return String(y.id)===b.dataset.sh; })[0]; if(!it||!window.mcmShare) return;
+        view='share'; ad.scrollTop=0; $('#adTitle').innerHTML='Xで共有'; $('#adBack').style.display='';
+        window.mcmShare(body,it,function(){ go('inbox'); });
+      }); });
       body.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click',function(){ rpc('michamaru_inbox_del',{p_pass:getPass(),p_id:+b.dataset.rm}).then(vInbox).catch(function(){ show($('#iToast'),'削除できませんでした'); }); }); });
     }).catch(function(){ body.innerHTML='<div class="card"><p class="note" style="margin:0">読み込めませんでした。時間をおいて、もう一度お試しください。</p></div>'; });
   }
   openAd();
 })();
 </script>
+<script src="share.js?v=20261204"></script>
 <div id="updBar" role="status"><b>新しいバージョンがあります。<br>更新すると、最新の画面になります。</b><button type="button" id="updGo">更新する</button><button type="button" class="x" id="updX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
