@@ -106,17 +106,27 @@
       var lines=[], cur=''; var chars=Array.from(p);
       for(var i=0;i<chars.length;i++){
         var ch=chars[i], t=cur+ch;
-        if(cur && c.measureText(t).width>maxW && NOHEAD.indexOf(ch)<0){ lines.push(cur); cur=ch; } else cur=t;
+        if(cur && c.measureText(t).width>maxW){
+          if(NOHEAD.indexOf(ch)<0){ lines.push(cur); cur=ch; }
+          else {
+            /* 行頭に来てはいけない文字: はみ出させず、直前の文字ごと次の行へ送る */
+            var cs=Array.from(cur), mv=[];
+            while(cs.length>1 && NOHEAD.indexOf(cs[cs.length-1])>=0){ mv.unshift(cs.pop()); }
+            if(cs.length>1){ mv.unshift(cs.pop()); lines.push(cs.join('')); cur=mv.join('')+ch; } else cur=t;
+          }
+        } else cur=t;
       }
       lines.push(cur);
       var n=lines.length;
       if(n>1){ var last=Array.from(lines[n-1]), prev=Array.from(lines[n-2]);
-        while(last.length<3 && prev.length>5){ last.unshift(prev.pop()); }
+        while((last.length<4 || NOHEAD.indexOf(last[0])>=0) && prev.length>5){ last.unshift(prev.pop()); }
         lines[n-1]=last.join(''); lines[n-2]=prev.join(''); }
       out=out.concat(lines);
     });
     return out;
   }
+  /* 返信の吹き出しの文字幅(枠の内側に収まるよう、テンプレートごとに決める) */
+  function replyW(t){ return t==='letter'?540: t==='dream'?540: t==='note'?530: 580; }
   function fit(c,text,maxW,sizes,maxLines){
     for(var i=0;i<sizes.length;i++){
       c.font='700 '+sizes[i]+'px '+FONT; var l=wrap(c,text,maxW);
@@ -145,7 +155,7 @@
     var m=fit(c,msg,740,[46,42,38,34],[4,5,6,99]);
     c.font='700 '+m.fs+'px '+FONT; /* keep */
     var lh=Math.round(m.fs*1.55);
-    var r=fit(c,rep,560,[44,40,36],[2,3,99]); var rlh=Math.round(r.fs*1.5);
+    var r=fit(c,rep,replyW(o.tpl),[44,40,36],[1,2,99]); var rlh=Math.round(r.fs*1.5);
     var mh=m.lines.length*lh+68, rh=Math.max(134,r.lines.length*rlh+56);
     var H, t=o.tpl;
     if(t==='scrap') return scrap(c,IMG,o,P,R,m,r,lh,rlh,mh,rh);
@@ -156,7 +166,7 @@
   function height(o,msg,rep,c){
     /* 事前に高さを決める(キャンバス確保用) */
     var m=fit(c,msg,740,[46,42,38,34],[4,5,6,99]); var lh=Math.round(m.fs*1.55);
-    var r=fit(c,rep,560,[44,40,36],[2,3,99]); var rlh=Math.round(r.fs*1.5);
+    var r=fit(c,rep,replyW(o.tpl),[44,40,36],[1,2,99]); var rlh=Math.round(r.fs*1.5);
     var mh=m.lines.length*lh+68, rh=Math.max(134,r.lines.length*rlh+56);
     var h;
     if(o.tpl==='scrap') h=92+mh+46+Math.max(rh,180)+96;
