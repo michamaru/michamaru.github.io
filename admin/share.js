@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var A='../assets/', W=1200, FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif';
-  var SIZE={bear:[1,1],bear2:[1,1],bear3:[1,1],heart:[360,333],heart2:[360,333],'cloud-soft':[1,1],bubble:[1,1],sparkle:[148,204],sparkle2:[155,204],sparkle3:[148,204]};
+  var SIZE={bear:[1,1],bear2:[1,1],bear3:[1,1],heart:[360,333],heart2:[360,333],'cloud-soft':[1,1],bubble:[1,1],sparkle:[148,204],sparkle2:[155,204],sparkle3:[148,204],balloon:[210,261]};
   var PAL={
     blue:{n:'水色',bg:['#e4f2ff','#cfe5fb','#e3d8f8'],line:'#b7d8f7',sh:'#a5cdf2',tx:'#3e5f86',ac:'#5b9bd5',sw:'#9fd0f7'},
     pink:{n:'ピンク',bg:['#fff0f7','#ffd9ea','#f6ddff'],line:'#ffc6de',sh:'#f2aacb',tx:'#7a4466',ac:'#ef75aa',sw:'#ffb2d3'},
@@ -20,7 +20,7 @@
   var TPL=[['scrap','ステッカー風'],['letter','便箋風'],['dream','ゆめかわ風'],['note','ノート風']];
   var BEAR=[['bear','白'],['bear2','ベージュ'],['bear3','茶色'],['none','なし']];
   var BUB=[['normal','ふつう'],['heart','ハート'],['fluffy','ふわふわ']];
-  var DEF={tpl:'scrap',pal:'blue',rpal:'pink',bear:'bear',heart:true,cloud:true,bubble:true,spark:true,bub:'normal'};
+  var DEF={tpl:'scrap',pal:'blue',rpal:'pink',bear:'bear',heart:true,cloud:true,bubble:true,spark:true,balloon:true,bub:'normal'};
   var IM={};
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -31,7 +31,7 @@
   }
   function loadAll(){
     var names=['bear','bear2','bear3','heart','heart2','cloud-soft','bubble','sparkle','sparkle2','sparkle3'];
-    return Promise.all(names.map(function(n){ return loadImg(n).then(function(i){ return [n,i]; }); }).concat([loadImg('icon-512','.png').then(function(i){ return ['icon',i]; })])).then(function(a){
+    return Promise.all(names.map(function(n){ return loadImg(n).then(function(i){ return [n,i]; }); }).concat([loadImg('icon-512','.png').then(function(i){ return ['icon',i]; }), loadImg('balloon','.png').then(function(i){ return ['balloon',i]; })])).then(function(a){
       var o={}; a.forEach(function(p){ o[p[0]]=p[1]; }); return o;
     });
   }
@@ -198,9 +198,10 @@
     if(o.heart){ sticker(c,IMG,'heart',W-100,100,64,14); sticker(c,IMG,'heart2',W-200,Math.max(210,H/2-120),42,-12); }
     if(o.bubble){ sticker(c,IMG,'bubble',W-285,56,64,0,true); sticker(c,IMG,'bubble',W-115,Math.max(190,H/2-170),58,0,true); }
     if(o.bear!=='none') sticker(c,IMG,o.bear,W-250,H-400,225,7);
+    if(o.balloon){ sticker(c,IMG,'balloon',W-112,H-478,72,9); sticker(c,IMG,'balloon',W-72,H-162,52,-12); }
     if(o.spark){
       sticker(c,IMG,'sparkle',W-262,Math.max(190,H/2-236),52,-10); sticker(c,IMG,'sparkle2',W-58,58,44,12); sticker(c,IMG,'sparkle3',W-70,Math.max(340,H/2+10),40,8);
-      sticker(c,IMG,'sparkle2',20,H-84,36,-12); sticker(c,IMG,'sparkle',W-330,H-170,38,10); sticker(c,IMG,'sparkle3',W-40,H-190,34,-8);
+      sticker(c,IMG,'sparkle2',20,H-84,36,-12); sticker(c,IMG,'sparkle3',W-40,H-190,34,-8);
     }
   }
 
@@ -285,7 +286,7 @@
     stripes(c,-130,-rh/2-22,130,36,P.line,'#f2f8ff',3);
     c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,-310+40,-rh/2+(rh-r.lines.length*rlh)/2,rlh,R.tx); }
     c.restore();
-    decor(c,IMG,{cloud:false,heart:o.heart,bubble:o.bubble,bear:o.bear,spark:o.spark},H);
+    decor(c,IMG,{cloud:false,heart:o.heart,bubble:o.bubble,bear:o.bear,spark:o.spark,balloon:o.balloon},H);
     if(o.cloud) sticker(c,IMG,'cloud-soft',W-380,26,120,-5);
     footer(c,IMG,W-60,H-44,P.ac);
   }
@@ -296,7 +297,7 @@
     [[.15,.2,P.bg[1]],[.85,.3,P.bg[2]],[.6,.95,P.bg[2]]].forEach(function(b){
       var g=c.createRadialGradient(W*b[0],H*b[1],0,W*b[0],H*b[1],560); g.addColorStop(0,b[2]); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,W,H); });
     if(o.bubble){ sticker(c,IMG,'bubble',W-340,56,170,0,true); sticker(c,IMG,'bubble',W-250,Math.max(300,H/2),80,0,true); }
-    decor(c,IMG,{cloud:o.cloud,heart:o.heart,bubble:false,bear:o.bear,spark:o.spark},H);
+    decor(c,IMG,{cloud:o.cloud,heart:o.heart,bubble:false,bear:o.bear,spark:o.spark,balloon:o.balloon},H);
     /* ラベル */
     c.font='700 30px '+FONT; var lw=c.measureText('匿名メッセージ').width+56;
     box(c,64,44,lw,56,28,'#fff',P.line,0,P.line,4); c.fillStyle=P.ac; c.textBaseline='middle'; c.fillText('匿名メッセージ',92,73);
@@ -352,13 +353,13 @@
       var palL=Object.keys(PAL).map(function(k){ return [k,PAL[k].n]; }), rpL=Object.keys(RPAL).map(function(k){ return [k,RPAL[k].n]; });
       return '<style>.shchip{font:inherit;font-size:14px;font-weight:700;border:2px solid #cfe7f6;background:#fff;color:var(--blue);border-radius:999px;padding:6px 14px;margin:0 6px 8px 0;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.shchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}.shchip i{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #cfe7f6}.shchip.on i{box-shadow:0 0 0 1px #fff}#shCv{width:100%;height:auto;border-radius:14px;display:block;background:#eef6ff}.shchk{display:inline-flex;align-items:center;gap:6px;margin:0 14px 8px 0;font-weight:700;font-size:14px}.shchk input{width:20px;height:20px}</style>'
         +'<div class="card"><canvas id="shCv" width="'+W+'" height="630" aria-label="共有する画像のプレビュー"></canvas><p class="note" id="shSt">画像をつくっています…</p></div>'
-        +'<div class="card" style="margin-top:12px"><label for="shRep" style="margin-top:0">みちゃﾏﾙの返信</label><textarea id="shRep" maxlength="80" style="min-height:76px">'+esc(rep)+'</textarea>'
+        +'<div class="card" style="margin-top:12px"><label for="shRep" style="margin-top:0">みちゃﾏﾙの返信</label><textarea id="shRep" maxlength="80" style="min-height:76px">'+esc(rep)+'</textarea><p class="note" style="margin:6px 0 0">改行したい場所で改行(Enter)すると、画像でもその通りに改行されます。上のプレビューで、改行の位置を確認できます。</p>'
         +'<label>デザイン</label><div id="shTpl">'+chips('tpl',TPL,o.tpl)+'</div>'
         +'<label>色</label><div id="shPal">'+chips('pal',palL,o.pal,swatch(PAL))+'</div>'
         +'<label>返信の吹き出しの形</label><div id="shBub">'+chips('bub',BUB,o.bub)+'</div>'
         +'<details style="margin-top:6px"><summary>細かく調整する</summary>'
         +'<label>くま</label><div id="shBear">'+chips('bear',BEAR,o.bear)+'</div>'
-        +'<label>飾り</label><div><label class="shchk"><input type="checkbox" data-k="heart"'+(o.heart?' checked':'')+'>ハート</label><label class="shchk"><input type="checkbox" data-k="cloud"'+(o.cloud?' checked':'')+'>雲</label><label class="shchk"><input type="checkbox" data-k="bubble"'+(o.bubble?' checked':'')+'>しゃぼん玉</label><label class="shchk"><input type="checkbox" data-k="spark"'+(o.spark?' checked':'')+'>キラキラ</label></div>'
+        +'<label>飾り</label><div><label class="shchk"><input type="checkbox" data-k="heart"'+(o.heart?' checked':'')+'>ハート</label><label class="shchk"><input type="checkbox" data-k="cloud"'+(o.cloud?' checked':'')+'>雲</label><label class="shchk"><input type="checkbox" data-k="bubble"'+(o.bubble?' checked':'')+'>しゃぼん玉</label><label class="shchk"><input type="checkbox" data-k="spark"'+(o.spark?' checked':'')+'>キラキラ</label><label class="shchk"><input type="checkbox" data-k="balloon"'+(o.balloon?' checked':'')+'>風船</label></div>'
         +'<label>返信の吹き出しの色</label><div id="shRp">'+chips('rpal',rpL,o.rpal,swatch(RPAL))+'</div></details></div>'
         +'<div class="card" style="margin-top:12px"><label for="shTx" style="margin-top:0">Xの投稿の文</label><input type="text" id="shTx" maxlength="100" value="'+esc(postText)+'">'
         +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pink" id="shGo" type="button">Xに投稿する</button><button class="btn ghost" id="shCp" type="button">投稿の文をコピー</button><button class="btn ghost" id="shSave" type="button">画像を保存</button></div>'
