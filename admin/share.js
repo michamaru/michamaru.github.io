@@ -195,12 +195,12 @@
   /* ---------- 飾り(右側のステッカー) ---------- */
   function decor(c,IMG,o,H,topOk){
     if(o.cloud) sticker(c,IMG,'cloud-soft',W-215,24,125,-5);
-    if(o.heart){ sticker(c,IMG,'heart',W-100,100,64,14); sticker(c,IMG,'heart2',W-200,Math.max(210,H/2-120),42,-12); }
+    if(o.heart){ sticker(c,IMG,'heart',W-100,100,64,14); if(o.balloon) sticker(c,IMG,'heart2',W-86,H-112,40,-12); else sticker(c,IMG,'heart2',W-200,Math.max(210,H/2-120),42,-12); }
     if(o.bubble){ sticker(c,IMG,'bubble',W-285,56,64,0,true); sticker(c,IMG,'bubble',W-115,Math.max(190,H/2-170),58,0,true); }
-    if(o.bear!=='none') sticker(c,IMG,o.bear,W-250,H-400,225,7);
-    if(o.balloon){ sticker(c,IMG,'balloon',W-112,Math.max(110,H-540),76,7); sticker(c,IMG,'balloon2',W-206,Math.max(130,H-500),66,-8); }
+    if(o.bear!=='none') sticker(c,IMG,o.bear,W-250,H-300,225,7);
+    if(o.balloon){ sticker(c,IMG,'balloon',W-112,H-478,62,7); sticker(c,IMG,'balloon2',W-200,H-458,54,-8); }
     if(o.spark){
-      sticker(c,IMG,'sparkle',W-262,Math.max(190,H/2-236),52,-10); sticker(c,IMG,'sparkle2',W-58,58,44,12); sticker(c,IMG,'sparkle3',W-70,Math.max(340,H/2+10),40,8);
+      sticker(c,IMG,'sparkle',W-262,Math.max(190,H/2-236),52,-10); sticker(c,IMG,'sparkle2',W-58,58,44,12); sticker(c,IMG,'sparkle3',W-150,H-520,34,8);
       sticker(c,IMG,'sparkle2',20,H-84,36,-12); sticker(c,IMG,'sparkle3',W-40,H-190,34,-8);
     }
   }
