@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var A='../assets/', W=1200, FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif';
-  var SIZE={bear:[1,1],bear2:[1,1],bear3:[1,1],heart:[360,333],heart2:[360,333],'cloud-soft':[1,1],bubble:[1,1]};
+  var SIZE={bear:[1,1],bear2:[1,1],bear3:[1,1],heart:[360,333],heart2:[360,333],'cloud-soft':[1,1],bubble:[1,1],sparkle:[148,204],sparkle2:[155,204],sparkle3:[148,204]};
   var PAL={
     blue:{n:'水色',bg:['#e4f2ff','#cfe5fb','#e3d8f8'],line:'#b7d8f7',sh:'#a5cdf2',tx:'#3e5f86',ac:'#5b9bd5',sw:'#9fd0f7'},
     pink:{n:'ピンク',bg:['#fff0f7','#ffd9ea','#f6ddff'],line:'#ffc6de',sh:'#f2aacb',tx:'#7a4466',ac:'#ef75aa',sw:'#ffb2d3'},
@@ -19,7 +19,8 @@
   };
   var TPL=[['scrap','ステッカー風'],['letter','便箋風'],['dream','ゆめかわ風'],['note','ノート風']];
   var BEAR=[['bear','白'],['bear2','ベージュ'],['bear3','茶色'],['none','なし']];
-  var DEF={tpl:'scrap',pal:'blue',rpal:'pink',bear:'bear',heart:true,cloud:true,bubble:true};
+  var BUB=[['normal','ふつう'],['heart','ハート'],['fluffy','ふわふわ']];
+  var DEF={tpl:'scrap',pal:'blue',rpal:'pink',bear:'bear',heart:true,cloud:true,bubble:true,spark:true,bub:'normal'};
   var IM={};
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -29,7 +30,7 @@
     return IM[n];
   }
   function loadAll(){
-    var names=['bear','bear2','bear3','heart','heart2','cloud-soft','bubble'];
+    var names=['bear','bear2','bear3','heart','heart2','cloud-soft','bubble','sparkle','sparkle2','sparkle3'];
     return Promise.all(names.map(function(n){ return loadImg(n).then(function(i){ return [n,i]; }); }).concat([loadImg('icon-512','.png').then(function(i){ return ['icon',i]; })])).then(function(a){
       var o={}; a.forEach(function(p){ o[p[0]]=p[1]; }); return o;
     });
@@ -99,6 +100,56 @@
     if(IMG.heart) c.drawImage(IMG.heart,rx-tw-42,y-14,30,28);
   }
 
+  /* ---------- 返信の吹き出しの形(ハート・ふわふわ) ---------- */
+  function heartPath(c,x,y,w,h){
+    var cx=x+w/2; c.beginPath(); c.moveTo(cx,y+h);
+    c.bezierCurveTo(x+w*.10,y+h*.80, x-w*.04,y+h*.40, x+w*.13,y+h*.15);
+    c.bezierCurveTo(x+w*.26,y-h*.05, x+w*.46,y+h*.00, cx,y+h*.24);
+    c.bezierCurveTo(x+w*.54,y+h*.00, x+w*.74,y-h*.05, x+w*.87,y+h*.15);
+    c.bezierCurveTo(x+w*1.04,y+h*.40, x+w*.90,y+h*.80, cx,y+h); c.closePath();
+  }
+  function fluffyPaint(c,x,y,w,h,color,grow){
+    var r=Math.max(26,Math.min(40,h*.2)), g=grow||0; c.fillStyle=color;
+    var nx=Math.max(3,Math.round((w-2*r)/(r*1.5))), ny=Math.max(1,Math.round((h-2*r)/(r*1.5)));
+    c.beginPath();
+    for(var i=0;i<=nx;i++){ var px=x+r+(w-2*r)*i/nx; c.moveTo(px+r+g,y+r*.85); c.arc(px,y+r*.85,r+g,0,7); c.moveTo(px+r+g,y+h-r*.85); c.arc(px,y+h-r*.85,r+g,0,7); }
+    for(var j=0;j<=ny;j++){ var py=y+r+(h-2*r)*j/ny; c.moveTo(x+r*.85+r+g,py); c.arc(x+r*.85,py,r+g,0,7); c.moveTo(x+w-r*.85+r+g,py); c.arc(x+w-r*.85,py,r+g,0,7); }
+    c.rect(x+r*.8-g,y+r*.8-g,w-r*1.6+g*2,h-r*1.6+g*2); c.fill();
+  }
+  /* 通常以外の形で返信の吹き出しを描く。描いたら true */
+  function rdraw(c,o,x,y,w,h,r,rlh,st){
+    var shape=o.bub||'normal'; if(shape==='normal') return false;
+    var bx=x, bw=w, cy;
+    if(shape==='heart'){
+      bw=HEART_W; bx=x+(w-bw)/2;
+      c.save(); c.translate(0,8); c.fillStyle=st.sh; heartPath(c,bx,y,bw,h); c.fill(); c.restore();
+      c.fillStyle='#fff'; heartPath(c,bx-6,y-6,bw+12,h+12); c.fill();
+      c.fillStyle=st.fill; heartPath(c,bx,y,bw,h); c.fill();
+      cy=y+h*.46;
+    } else {
+      bw=w-16; bx=x+8;
+      fluffyPaint(c,bx,y+8,bw,h,st.sh,0); fluffyPaint(c,bx,y,bw,h,'#fff',5); fluffyPaint(c,bx,y,bw,h,st.fill,0);
+      cy=y+h/2;
+    }
+    c.font='700 '+r.fs+'px '+FONT; c.textBaseline='middle'; c.textAlign='center';
+    var n=r.lines.length, top=cy-n*rlh/2;
+    r.lines.forEach(function(l,i){
+      var ty=top+i*rlh+rlh/2;
+      if(st.txsh){ c.fillStyle=st.txsh; c.fillText(l,bx+bw/2,ty+3); }
+      c.fillStyle=st.tx; c.fillText(l,bx+bw/2,ty);
+    });
+    c.textAlign='left'; return true;
+  }
+  var HEART_W=440;
+  /* 返信の文字の大きさと吹き出しの高さ */
+  function rcalc(c,o,rep){
+    var s=o.bub||'normal', r, rlh, rh;
+    if(s==='heart'){ r=fit(c,rep,290,[38,34,30,26],[2,3,4,99]); rlh=Math.round(r.fs*1.45); rh=Math.max(300,r.lines.length*rlh+176); }
+    else if(s==='fluffy'){ r=fit(c,rep,replyW(o.tpl)-70,[44,40,36],[1,2,99]); rlh=Math.round(r.fs*1.5); rh=Math.max(150,r.lines.length*rlh+80); }
+    else { r=fit(c,rep,replyW(o.tpl),[44,40,36],[1,2,99]); rlh=Math.round(r.fs*1.5); rh=Math.max(134,r.lines.length*rlh+56); }
+    return {r:r,rlh:rlh,rh:rh};
+  }
+
   /* ---------- 文章の折り返し ---------- */
   var NOHEAD='、。，．,.！？!?」』）)ー〜～…ぁぃぅぇぉゃゅょっァィゥェォャュョッ';
   function wrap(c,text,maxW){
@@ -147,6 +198,10 @@
     if(o.heart){ sticker(c,IMG,'heart',W-100,100,64,14); sticker(c,IMG,'heart2',W-200,Math.max(210,H/2-120),42,-12); }
     if(o.bubble){ sticker(c,IMG,'bubble',W-285,56,64,0,true); sticker(c,IMG,'bubble',W-115,Math.max(190,H/2-170),58,0,true); }
     if(o.bear!=='none') sticker(c,IMG,o.bear,W-250,H-400,225,7);
+    if(o.spark){
+      sticker(c,IMG,'sparkle',W-262,Math.max(190,H/2-236),52,-10); sticker(c,IMG,'sparkle2',W-58,58,44,12); sticker(c,IMG,'sparkle3',W-70,Math.max(340,H/2+10),40,8);
+      sticker(c,IMG,'sparkle2',20,H-84,36,-12); sticker(c,IMG,'sparkle',W-330,H-170,38,10); sticker(c,IMG,'sparkle3',W-40,H-190,34,-8);
+    }
   }
 
   /* ---------- テンプレート ---------- */
@@ -155,8 +210,8 @@
     var m=fit(c,msg,740,[46,42,38,34],[4,5,6,99]);
     c.font='700 '+m.fs+'px '+FONT; /* keep */
     var lh=Math.round(m.fs*1.55);
-    var r=fit(c,rep,replyW(o.tpl),[44,40,36],[1,2,99]); var rlh=Math.round(r.fs*1.5);
-    var mh=m.lines.length*lh+68, rh=Math.max(134,r.lines.length*rlh+56);
+    var rc=rcalc(c,o,rep), r=rc.r, rlh=rc.rlh, rh=rc.rh;
+    var mh=m.lines.length*lh+68;
     var H, t=o.tpl;
     if(t==='scrap') return scrap(c,IMG,o,P,R,m,r,lh,rlh,mh,rh);
     if(t==='letter') return letter(c,IMG,o,P,R,m,r,lh,rlh,mh,rh);
@@ -166,8 +221,8 @@
   function height(o,msg,rep,c){
     /* 事前に高さを決める(キャンバス確保用) */
     var m=fit(c,msg,740,[46,42,38,34],[4,5,6,99]); var lh=Math.round(m.fs*1.55);
-    var r=fit(c,rep,replyW(o.tpl),[44,40,36],[1,2,99]); var rlh=Math.round(r.fs*1.5);
-    var mh=m.lines.length*lh+68, rh=Math.max(134,r.lines.length*rlh+56);
+    var rc=rcalc(c,o,rep), rlh=rc.rlh, rh=rc.rh;
+    var mh=m.lines.length*lh+68;
     var h;
     if(o.tpl==='scrap') h=92+mh+46+Math.max(rh,180)+96;
     else if(o.tpl==='letter') h=46+110+m.lines.length*lh+40+Math.max(rh,170)+60+70;
@@ -195,10 +250,11 @@
     var ry=cy+mh+46;
     avatar(c,IMG,70,ry,132,'#f8b4d2','#e99dc1'); nameTag(c,56,ry+158,160,'みちゃﾏﾙ','#f58db9','#e07aa6');
     var rx=240,rw=704;
+    if(!rdraw(c,o,rx,ry,rw,rh,r,rlh,{fill:grad(c,0,ry,0,ry+rh,[R.a,R.b]),sh:R.sh,tx:'#fff',txsh:R.sh})){
     box(c,rx,ry,rw,rh,44,grad(c,0,ry,0,ry+rh,[R.a,R.b]),R.sh,8,'#fff',0);
     c.fillStyle=R.a; c.save(); c.translate(rx-4,ry+60); c.rotate(Math.PI/4); c.fillRect(-18,-18,36,36); c.restore();
     dash(c,rx+10,ry+10,rw-20,rh-20,34,'rgba(255,255,255,.85)',3);
-    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,rx+56,ry+(rh-r.lines.length*rlh)/2,rlh,'#fff',R.sh);
+    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,rx+56,ry+(rh-r.lines.length*rlh)/2,rlh,'#fff',R.sh); }
     /* フッター帯 */
     c.fillStyle='#fff'; c.fillRect(0,H-46,W,46); scallop(c,0,H-46,W,'#fff',true,30);
     footer(c,IMG,W-60,H-23,'#e0719f');
@@ -224,11 +280,12 @@
     var ny=py+110+m.lines.length*lh+40;
     avatar(c,IMG,126,ny+6,140,'#f8b4d2','#e99dc1');
     c.save(); c.translate(300+310,ny+rh/2); c.rotate(-2*Math.PI/180);
+    if(!rdraw(c,o,-310,-rh/2,620,rh,r,rlh,{fill:R.l,sh:R.sh,tx:R.tx})){
     c.fillStyle=R.sh; c.fillRect(-310,-rh/2+7,620,rh); c.fillStyle=R.l; c.fillRect(-310,-rh/2,620,rh);
     stripes(c,-130,-rh/2-22,130,36,P.line,'#f2f8ff',3);
-    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,-310+40,-rh/2+(rh-r.lines.length*rlh)/2,rlh,R.tx);
+    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,-310+40,-rh/2+(rh-r.lines.length*rlh)/2,rlh,R.tx); }
     c.restore();
-    decor(c,IMG,{cloud:false,heart:o.heart,bubble:o.bubble,bear:o.bear},H);
+    decor(c,IMG,{cloud:false,heart:o.heart,bubble:o.bubble,bear:o.bear,spark:o.spark},H);
     if(o.cloud) sticker(c,IMG,'cloud-soft',W-380,26,120,-5);
     footer(c,IMG,W-60,H-44,P.ac);
   }
@@ -239,7 +296,7 @@
     [[.15,.2,P.bg[1]],[.85,.3,P.bg[2]],[.6,.95,P.bg[2]]].forEach(function(b){
       var g=c.createRadialGradient(W*b[0],H*b[1],0,W*b[0],H*b[1],560); g.addColorStop(0,b[2]); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,W,H); });
     if(o.bubble){ sticker(c,IMG,'bubble',W-340,56,170,0,true); sticker(c,IMG,'bubble',W-250,Math.max(300,H/2),80,0,true); }
-    decor(c,IMG,{cloud:o.cloud,heart:o.heart,bubble:false,bear:o.bear},H);
+    decor(c,IMG,{cloud:o.cloud,heart:o.heart,bubble:false,bear:o.bear,spark:o.spark},H);
     /* ラベル */
     c.font='700 30px '+FONT; var lw=c.measureText('匿名メッセージ').width+56;
     box(c,64,44,lw,56,28,'#fff',P.line,0,P.line,4); c.fillStyle=P.ac; c.textBaseline='middle'; c.fillText('匿名メッセージ',92,73);
@@ -248,8 +305,9 @@
     var ry=qy+mh+58;
     c.font='700 24px '+FONT; c.fillStyle=P.ac; c.fillText('みちゃﾏﾙ',214,ry-24);
     avatar(c,IMG,66,ry+4,118,P.sw,P.ac);
+    if(!rdraw(c,o,210,ry,640,rh,r,rlh,{fill:grad(c,0,ry,0,ry+rh,[R.a,R.b]),sh:R.sh,tx:'#fff',txsh:R.sh})){
     box(c,210,ry,640,rh,[44,44,10,44],grad(c,210,ry,850,ry+rh,[R.a,P.sw]),R.sh,12,'#fff',6);
-    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,210+48,ry+(rh-r.lines.length*rlh)/2,rlh,'#fff',R.sh);
+    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,210+48,ry+(rh-r.lines.length*rlh)/2,rlh,'#fff',R.sh); }
     footer(c,IMG,W-60,H-30,P.ac);
   }
 
@@ -272,8 +330,9 @@
     var ry=my+m.lines.length*lh+52;
     avatar(c,IMG,92,ry,140,P.sw,P.ac); nameTag(c,80,ry+168,164,'みちゃﾏﾙ',P.ac,P.sh);
     c.save(); c.translate(250+310,ry+rh/2); c.rotate(-1.5*Math.PI/180);
+    if(!rdraw(c,o,-310,-rh/2,620,rh,r,rlh,{fill:P.bg[1],sh:P.sh,tx:P.tx})){
     c.fillStyle=P.bg[1]; rr(c,-310,-rh/2,620,rh,20); c.fill(); dash(c,-310,-rh/2,620,rh,20,P.ac,4,[12,9]);
-    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,-310+44,-rh/2+(rh-r.lines.length*rlh)/2,rlh,P.tx);
+    c.font='700 '+r.fs+'px '+FONT; drawLines(c,r.lines,-310+44,-rh/2+(rh-r.lines.length*rlh)/2,rlh,P.tx); }
     c.restore();
     footer(c,IMG,W-60,H-30,P.ac);
   }
@@ -296,13 +355,14 @@
         +'<div class="card" style="margin-top:12px"><label for="shRep" style="margin-top:0">みちゃﾏﾙの返信</label><textarea id="shRep" maxlength="80" style="min-height:76px">'+esc(rep)+'</textarea>'
         +'<label>デザイン</label><div id="shTpl">'+chips('tpl',TPL,o.tpl)+'</div>'
         +'<label>色</label><div id="shPal">'+chips('pal',palL,o.pal,swatch(PAL))+'</div>'
+        +'<label>返信の吹き出しの形</label><div id="shBub">'+chips('bub',BUB,o.bub)+'</div>'
         +'<details style="margin-top:6px"><summary>細かく調整する</summary>'
         +'<label>くま</label><div id="shBear">'+chips('bear',BEAR,o.bear)+'</div>'
-        +'<label>飾り</label><div><label class="shchk"><input type="checkbox" data-k="heart"'+(o.heart?' checked':'')+'>ハート</label><label class="shchk"><input type="checkbox" data-k="cloud"'+(o.cloud?' checked':'')+'>雲</label><label class="shchk"><input type="checkbox" data-k="bubble"'+(o.bubble?' checked':'')+'>しゃぼん玉</label></div>'
+        +'<label>飾り</label><div><label class="shchk"><input type="checkbox" data-k="heart"'+(o.heart?' checked':'')+'>ハート</label><label class="shchk"><input type="checkbox" data-k="cloud"'+(o.cloud?' checked':'')+'>雲</label><label class="shchk"><input type="checkbox" data-k="bubble"'+(o.bubble?' checked':'')+'>しゃぼん玉</label><label class="shchk"><input type="checkbox" data-k="spark"'+(o.spark?' checked':'')+'>キラキラ</label></div>'
         +'<label>返信の吹き出しの色</label><div id="shRp">'+chips('rpal',rpL,o.rpal,swatch(RPAL))+'</div></details></div>'
         +'<div class="card" style="margin-top:12px"><label for="shTx" style="margin-top:0">Xの投稿の文</label><input type="text" id="shTx" maxlength="100" value="'+esc(postText)+'">'
-        +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pink" id="shGo" type="button">Xに投稿する</button><button class="btn ghost" id="shSave" type="button">画像を保存</button></div>'
-        +'<p class="note">「Xに投稿する」を押すと、画像つきで共有画面が開きます。開かない端末では、画像を保存してからXの投稿画面を開きますので、保存した画像を添付してください。</p>'
+        +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pink" id="shGo" type="button">Xに投稿する</button><button class="btn ghost" id="shCp" type="button">投稿の文をコピー</button><button class="btn ghost" id="shSave" type="button">画像を保存</button></div>'
+        +'<p class="note">「Xに投稿する」を押すと、画像つきで共有画面が開き、投稿の文は自動でコピーされます。Xの画面に文が入らないときは、投稿欄に貼り付けてください。開かない端末では、画像を保存してからXの投稿画面を開きますので、保存した画像を添付してください。</p>'
         +'<div class="toast" id="shToast" role="status"></div></div>';
     }
     host.innerHTML=html();
@@ -331,11 +391,21 @@
     host.querySelector('#shRep').addEventListener('input',function(e){ rep=e.target.value; later(); });
     host.querySelector('#shTx').addEventListener('input',function(e){ postText=e.target.value; });
 
+    function legacyCopy(t){ try{ var a=document.createElement('textarea'); a.value=t; a.setAttribute('readonly',''); a.style.cssText='position:fixed;left:-9999px;opacity:0'; document.body.appendChild(a); a.select(); var ok=document.execCommand('copy'); a.remove(); return ok; }catch(e){ return false; } }
+    function copyText(t){
+      try{ if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function(){ return true; },function(){ return legacyCopy(t); }); }catch(e){}
+      return Promise.resolve(legacyCopy(t));
+    }
+    var SITE='https://michamaru.github.io/';
+    function fullText(){ return postText+'\n'+SITE; }
     function blob(){ return new Promise(function(res){ cv.toBlob(function(b){ res(b); },'image/png'); }); }
     function saveFile(b){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='michamaru-message.png'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },3000); }
     host.querySelector('#shSave').addEventListener('click',function(){ draw().then(blob).then(function(b){ if(b){ saveFile(b); say('画像を保存しました。'); } else say('保存できませんでした。'); }); });
+    host.querySelector('#shCp').addEventListener('click',function(){ copyText(fullText()).then(function(ok){ say(ok?'投稿の文をコピーしました。Xの投稿欄に貼り付けてください。':'コピーできませんでした。文を長押しでコピーしてください。'); }); });
     host.querySelector('#shGo').addEventListener('click',function(){
-      var url='https://michamaru.github.io/';
+      var url=SITE;
+      var cp=copyText(fullText());
+      cp.then(function(ok){ if(ok) say('投稿の文をコピーしました。Xの投稿欄に文が入っていないときは、貼り付けてください。'); });
       draw().then(blob).then(function(b){
         if(!b){ say('画像をつくれませんでした。'); return; }
         var f; try{ f=new File([b],'michamaru-message.png',{type:'image/png'}); }catch(e){ f=null; }
