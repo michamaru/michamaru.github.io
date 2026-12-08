@@ -131,12 +131,14 @@
       fluffyPaint(c,bx,y+8,bw,h,st.sh,0); fluffyPaint(c,bx,y,bw,h,'#fff',5); fluffyPaint(c,bx,y,bw,h,st.fill,0);
       cy=y+h/2;
     }
-    c.font='700 '+r.fs+'px '+FONT; c.textBaseline='middle'; c.textAlign='center';
+    /* 中央ぞろえは textAlign に頼らず、幅を測って自分で位置を決める(絵文字を含む行で、スマホのブラウザだと2行目以降がずれるため) */
+    c.font='700 '+r.fs+'px '+FONT; c.textBaseline='middle';
     var n=r.lines.length, top=cy-n*rlh/2;
     r.lines.forEach(function(l,i){
-      var ty=top+i*rlh+rlh/2;
-      if(st.txsh){ c.fillStyle=st.txsh; c.fillText(l,bx+bw/2,ty+3); }
-      c.fillStyle=st.tx; c.fillText(l,bx+bw/2,ty);
+      c.textAlign='left';
+      var ty=top+i*rlh+rlh/2, lx=bx+bw/2-c.measureText(l).width/2;
+      if(st.txsh){ c.fillStyle=st.txsh; c.fillText(l,lx,ty+3); }
+      c.fillStyle=st.tx; c.fillText(l,lx,ty);
     });
     c.textAlign='left'; return true;
   }
