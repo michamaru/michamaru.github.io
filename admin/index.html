@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="meta-build" content="20261214060000">
+<meta name="meta-build" content="20261214062000">
 <meta name="theme-color" content="#3d6fb8">
 <meta name="robots" content="noindex">
 <title>みちゃﾏﾙ管理</title>
@@ -293,6 +293,34 @@ footer .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-
 .itabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .itabs button i{position:absolute;top:-8px;right:-4px;font-style:normal;font-size:11px;min-width:20px;height:20px;line-height:20px;text-align:center;background:#ef5b7b;color:#fff;border-radius:999px;padding:0 6px;box-shadow:0 0 0 2px #fff}
 .arow input[type=text]{padding:8px 12px}
+/* ---- カレンダー記録 ---- */
+.cform h3,.clist h3{margin:0 0 4px;font-size:17px;color:var(--blue)}
+.cform .cs{display:flex;align-items:center;gap:8px;margin:18px 0 8px;font-weight:700}
+.cform .cs i{font-style:normal;flex:0 0 26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--blue);color:#fff;font-size:14px}
+.cform .cs small{font-weight:500;color:#6f8db8;font-size:12px}
+.cform input[type=date]{display:block;width:100%;max-width:100%;min-width:0;padding:12px 14px;border-radius:14px;border:2px solid #cfe7f6;font:inherit;font-size:16px;background:var(--mist);color:var(--ink);-webkit-appearance:none;appearance:none;min-height:50px}
+.cform input[type=text],.cform textarea{font-size:16px}
+.cform textarea{min-height:76px}
+.rkpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rkpick button{font:inherit;font-weight:700;font-size:17px;line-height:1;border:2px solid #cfe7f6;background:#fff;color:var(--blue);border-radius:14px;padding:12px 0;cursor:pointer}
+.rkpick button small{display:block;font-size:11px;font-weight:500;margin-top:3px;opacity:.8}
+.rkpick button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 3px 0 #3f68b8}
+.rkpick button.on.t1{background:#e9b84a;border-color:#e9b84a;box-shadow:0 3px 0 #b98a1e}
+.rkpick button.on.t2{background:#9b8ee0;border-color:#9b8ee0;box-shadow:0 3px 0 #6f62b8}
+.rkpick button.on.t3{background:#ef8fae;border-color:#ef8fae;box-shadow:0 3px 0 #c8638a}
+.cform .big{display:block;width:100%;margin-top:20px;padding:14px;font-size:17px}
+.cform .sum{margin:16px 0 0;padding:10px 12px;border-radius:12px;background:#f1f8ff;border:1.5px dashed #bfdcf2;text-align:center;font-weight:700;color:var(--blue)}
+.clist .cday{margin-top:16px}
+.clist .cdh{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--blue);padding-bottom:6px;border-bottom:2px solid #d8ecf8}
+.clist .cdh small{margin-left:auto;font-weight:500;color:#6f8db8}
+.clist .ce{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dotted #d9ecf8}
+.clist .ce:last-child{border-bottom:0}
+.clist .cb{flex:0 0 auto;min-width:56px;text-align:center;border-radius:10px;padding:5px 6px;font-weight:700;font-size:14px;background:#dff0fb;color:#4f86c6}
+.clist .cb.r1{background:#fbecc8;color:#9a6a12}.clist .cb.r2{background:#e6e2fb;color:#6b5db5}.clist .cb.r3{background:#fbdfe6;color:#b25b78}
+.clist .ct{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.clist .ct small{display:block;color:#6f8db8}
+.clist .btn.small.arm{background:#ef5b7b;color:#fff;border-color:#ef5b7b}
+
 .demo{margin:14px 0 0;font-size:12px;background:#fff7e8;border:1.5px solid #ffe2a8;border-radius:12px;padding:8px 12px}
 
 @media (prefers-reduced-motion:reduce){
@@ -717,28 +745,45 @@ details p+.ban{margin-top:-4px}
     }).catch(function(){ var el=$('#utState'); if(el) el.textContent=''; });
   }
 
+  var cRank=1, cDate='';
   function vCal(){
     var cal=data.cal||(data.cal={});
     /* 1日に何件でも記録できる形(配列)にそろえる。旧形式の1件だけの記録も読める */
     Object.keys(cal).forEach(function(k){ var v=cal[k]; cal[k]=Array.isArray(v)?v:(v&&v.r?[v]:[]); if(!cal[k].length) delete cal[k]; });
     var keys=Object.keys(cal).sort().reverse();
-    var types=['総合ランキング','イベントランキング','新人王・大型イベント','達成記念・周年記念','特別な配信記録'];
     var n=new Date(), today=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);
-    var h='<div class="card"><p class="note" style="margin-top:0">ランキングTOP10に入った日を記録します。同じ日に何件でも追加できます。HPの「みちゃﾏﾙカレンダー」に表示されます。</p>'
-      +'<label for="cdt">日付</label><input id="cdt" type="date" value="'+today+'">'
-      +'<label for="crk">順位(1〜10位)</label><input id="crk" type="number" min="1" max="10" value="1">'
-      +'<label for="cev">イベント名(空でも大丈夫です)</label><input id="cev" type="text" maxlength="40">'
-      +'<label for="cms">みちゃのひとこと(空でも大丈夫です)</label><textarea id="cms" maxlength="80" style="min-height:64px"></textarea>'
-      +'<div style="text-align:right;margin-top:10px"><button class="btn" id="cAdd" type="button">記録する</button></div></div>'
-      +'<div class="toast" id="cToast2" role="status"></div><div class="card" style="margin-top:16px">';
-    h+= keys.length? keys.map(function(k){ return cal[k].map(function(e,i){ return '<div class="arow"><b>'+esc(k.slice(5).replace('-','/'))+'</b><div class="grow">'+esc(String(e.r))+'位 '+esc(e.e||'')+(e.m?'<br><small>'+esc(e.m)+'</small>':'')+'</div><button class="btn small ghost" data-del="'+esc(k)+'" data-i="'+i+'" type="button">削除</button></div>'; }).join(''); }).join('') : '<p class="note" style="margin:0">まだ記録はありません。</p>';
+    if(!cDate) cDate=today;
+    var wk=['日','月','火','水','木','金','土'];
+    function dlabel(k){ var p=k.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); return (+p[1])+'/'+(+p[2])+'('+wk[d.getDay()]+')'; }
+    var pick=''; for(var i=1;i<=10;i++){ pick+='<button type="button" data-rk="'+i+'" class="'+(i<=3?'t'+i+' ':'')+(i===cRank?'on':'')+'" aria-pressed="'+(i===cRank)+'">'+i+'<small>位</small></button>'; }
+    var h='<div class="card cform"><h3>ランキングを記録する</h3><p class="note" style="margin:0">同じ日に何件でも追加できます。</p>'
+      +'<div class="cs"><i>1</i>日付</div><input id="cdt" type="date" value="'+esc(cDate)+'" aria-label="日付">'
+      +'<div class="cs"><i>2</i>順位<small>(TOP10)</small></div><div class="rkpick" id="crkp">'+pick+'</div>'
+      +'<div class="cs"><i>3</i>イベント名<small>(空でも大丈夫です)</small></div><input id="cev" type="text" maxlength="40" aria-label="イベント名" placeholder="例:○○イベント">'
+      +'<div class="cs"><i>4</i>みちゃのひとこと<small>(空でも大丈夫です)</small></div><textarea id="cms" maxlength="80" aria-label="みちゃのひとこと" placeholder="例:みんなのおかげです"></textarea>'
+      +'<p class="sum" id="csum"></p>'
+      +'<button class="btn big" id="cAdd" type="button">この内容で記録する</button></div>'
+      +'<div class="toast" id="cToast2" role="status"></div>'
+      +'<div class="card clist" style="margin-top:16px"><h3>記録した一覧</h3>';
+    h+= keys.length? keys.map(function(k){
+      return '<div class="cday"><div class="cdh">'+esc(dlabel(k))+'<small>'+cal[k].length+'件</small></div>'
+        +cal[k].map(function(e,i){ var rc=e.r<=3?' r'+e.r:''; return '<div class="ce"><span class="cb'+rc+'">'+esc(String(e.r))+'位</span><div class="ct">'+(e.e?esc(e.e):'<small style="display:inline">(イベント名なし)</small>')+(e.m?'<small>'+esc(e.m)+'</small>':'')+'</div><button class="btn small ghost" data-del="'+esc(k)+'" data-i="'+i+'" type="button">削除</button></div>'; }).join('')+'</div>';
+    }).join('') : '<p class="note" style="margin:8px 0 0">まだ記録はありません。</p>';
     body.innerHTML=h+'</div>'+demoNote();
+    function sum(){ var d=$('#cdt').value; $('#csum').textContent= /^\d{4}-\d{2}-\d{2}$/.test(d) ? dlabel(d)+' に「'+cRank+'位」を記録します' : '日付を選んでください'; }
+    sum();
+    $('#cdt').addEventListener('input',function(){ cDate=this.value||cDate; sum(); });
+    $('#crkp').addEventListener('click',function(ev){ var b=ev.target.closest('button[data-rk]'); if(!b) return; cRank=+b.dataset.rk;
+      this.querySelectorAll('button').forEach(function(x){ var on=+x.dataset.rk===cRank; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); }); sum(); });
     $('#cAdd').addEventListener('click',function(){
-      var d=$('#cdt').value, r=parseInt($('#crk').value,10);
+      var d=$('#cdt').value, r=cRank;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!(r>=1&&r<=10)){ show($('#cToast2'),'日付と順位(1〜10位)をご確認ください'); return; }
+      cDate=d;
       (data.cal[d]=data.cal[d]||[]).push({r:r,e:$('#cev').value.trim(),m:$('#cms').value.trim()}); save(); vCal(); show($('#cToast2'),'記録しました。同じ日にさらに追加することもできます。');
     });
-    body.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){ var L=data.cal[b.dataset.del]||[]; L.splice(+b.dataset.i,1); if(L.length) data.cal[b.dataset.del]=L; else delete data.cal[b.dataset.del]; save(); vCal(); }); });
+    body.querySelectorAll('[data-del]').forEach(function(b){ b.addEventListener('click',function(){
+      if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent='本当に削除'; setTimeout(function(){ if(b.isConnected){ b.classList.remove('arm'); b.textContent='削除'; } },3000); return; }
+      var L=data.cal[b.dataset.del]||[]; L.splice(+b.dataset.i,1); if(L.length) data.cal[b.dataset.del]=L; else delete data.cal[b.dataset.del]; save(); vCal(); }); });
   }
   function vEma(){
     body.innerHTML='<div class="card"><p class="note" style="margin-top:0">読み込んでいます…</p></div>'+demoNote();
